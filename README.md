@@ -40,6 +40,21 @@ Discord bot that scrapes [leagueofgraphs.com](https://www.leagueofgraphs.com) fo
 
 ![LeagueSpy Architecture](assets/visual-explainer-hero.png)
 
+## Match review, redesigned
+
+A coordinated evergreen-and-gold system for weekly rankings, daily recaps, and match scoreboards. Rankings now separate player identity, win rate, and the existing power score; long names fit their column without colliding with the score.
+
+![LeagueSpy weekly power rankings](docs/visuals/power-rankings.png)
+
+<details><summary>Match scoreboard · daily recap</summary>
+
+![LeagueSpy match scoreboard](docs/visuals/scoreboard.png)
+![LeagueSpy daily match recap](docs/visuals/daily-summary.png)
+
+</details>
+
+Rendered by the actual Pillow code using the repository's sample data. Champion artwork is intentionally omitted in these offline captures; no scraper, Discord, Riot CDN, or LLM was called. [Visual notes](docs/visuals/README.md).
+
 ## One-Command Install
 
 ```bash

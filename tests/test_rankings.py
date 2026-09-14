@@ -35,3 +35,16 @@ class TestRenderPowerRankings:
     @patch("src.rankings.download_icon", return_value=None)
     def test_empty_returns_none(self, mock_dl):
         assert render_power_rankings([]) is None
+
+
+def test_long_player_label_fits_its_column():
+    from PIL import ImageDraw
+    from src._render_helpers import fit_text, load_bold_font, text_width
+
+    draw = ImageDraw.Draw(Image.new("RGB", (600, 200)))
+    font = load_bold_font(18)
+    label = fit_text(draw, "A summoner name that is much too long for this column", font, 300)
+    assert label.endswith("…")
+    assert text_width(draw, label, font) <= 300
+    assert fit_text(draw, "Jinx", font, 300) == "Jinx"
+    assert fit_text(draw, "Jinx", font, 1) == ""

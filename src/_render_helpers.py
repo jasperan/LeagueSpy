@@ -52,6 +52,18 @@ def text_width(draw: ImageDraw.ImageDraw, text: str, font) -> int:
     return bbox[2] - bbox[0]
 
 
+def fit_text(draw: ImageDraw.ImageDraw, text: str, font, max_width: int) -> str:
+    """Ellipsize a label to keep neighboring columns readable."""
+    if text_width(draw, text, font) <= max_width:
+        return text
+    suffix = "…"
+    if text_width(draw, suffix, font) > max_width:
+        return ""
+    while text and text_width(draw, text + suffix, font) > max_width:
+        text = text[:-1]
+    return text.rstrip() + suffix
+
+
 def rounded_rect(draw: ImageDraw.ImageDraw, xy, radius: int, fill) -> None:
     """Draw a rounded rectangle, falling back to a plain rectangle on older Pillow."""
     try:

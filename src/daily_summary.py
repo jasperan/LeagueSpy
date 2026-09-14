@@ -16,24 +16,25 @@ from src._render_helpers import (
     text_width,
 )
 from src.champion_icons import download_icon, download_splash
+from src import _render_theme as theme
 
 logger = logging.getLogger("leaguespy.summary")
 
 # ---------------------------------------------------------------------------
 # Colors (matching scoreboard theme)
 # ---------------------------------------------------------------------------
-_BG = (26, 27, 30)
-_CARD_BG = (43, 45, 49)
-_HEADER_BG = (32, 34, 37)
-_WHITE = (255, 255, 255)
-_GRAY = (120, 125, 134)
-_LIGHT_GRAY = (185, 187, 190)
-_GREEN = (87, 242, 135)
-_RED = (239, 68, 68)
-_GOLD = (254, 185, 56)
-_SEPARATOR = (54, 57, 63)
-_ROW_WIN = (20, 38, 25)
-_ROW_LOSS = (48, 20, 22)
+_BG = theme.BACKGROUND
+_CARD_BG = theme.SURFACE
+_HEADER_BG = theme.HEADER
+_WHITE = theme.TEXT
+_GRAY = theme.MUTED
+_LIGHT_GRAY = theme.SECONDARY
+_GREEN = theme.POSITIVE
+_RED = theme.NEGATIVE
+_GOLD = theme.ACCENT
+_SEPARATOR = theme.BORDER
+_ROW_WIN = (29, 46, 36)
+_ROW_LOSS = (48, 36, 32)
 
 # ---------------------------------------------------------------------------
 # Layout
@@ -46,8 +47,8 @@ _MATCH_ROW_H = 44
 _HEATMAP_SQ = 16
 _HEATMAP_GAP = 4
 _CARD_HEADER_H = 120
-_SUMMARY_HEADER_H = 90
-_CARD_GAP = 6
+_SUMMARY_HEADER_H = 124
+_CARD_GAP = 12
 
 
 # ---------------------------------------------------------------------------
@@ -129,12 +130,13 @@ def _render_summary_header(grouped: dict[str, list[dict]]) -> Image.Image:
     # Gold accent line at top
     draw.rectangle([0, 0, _WIDTH, 2], fill=_GOLD)
 
-    title_font = _font(16)
+    title_font = _font(25)
     stat_font = _font_regular(12)
     stat_font_b = _font(12)
 
     # Title
-    draw.text((_MARGIN + 4, 14), "DAILY MATCH SUMMARY", fill=_GOLD, font=title_font)
+    draw.text((_MARGIN + 4, 13), "LEAGUESPY / DAILY REVIEW", fill=_GOLD, font=stat_font)
+    draw.text((_MARGIN + 4, 34), "The day on the Rift.", fill=_WHITE, font=title_font)
 
     # Player count (right)
     count_str = f"{len(grouped)} PLAYERS"
@@ -147,7 +149,7 @@ def _render_summary_header(grouped: dict[str, list[dict]]) -> Image.Image:
     total_losses = total_games - total_wins
     wr = total_wins / max(1, total_games) * 100
 
-    stats_y = 42
+    stats_y = 76
     x = _MARGIN + 4
     segments = [
         (f"{total_games}", stat_font_b, _WHITE),

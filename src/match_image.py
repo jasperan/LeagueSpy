@@ -10,31 +10,32 @@ from PIL import Image, ImageDraw, ImageEnhance
 from src._render_helpers import load_bold_font, load_regular_font, rounded_rect, text_width
 from src.champion_icons import download_icon, download_splash
 from src.models import MatchDetails, MatchParticipant, slug_matches_name
+from src import _render_theme as theme
 
 logger = logging.getLogger("leaguespy.match_image")
 
 # ---------------------------------------------------------------------------
 # Colors
 # ---------------------------------------------------------------------------
-_BG = (26, 27, 30)
-_CARD_BG = (43, 45, 49)
-_HEADER_BG = (32, 34, 37)
-_ROW_BLUE = (20, 35, 55)
-_ROW_RED = (55, 20, 25)
-_ROW_BLUE_HL = (28, 50, 82)
-_ROW_RED_HL = (82, 28, 32)
-_BLUE_ACCENT = (59, 130, 246)
-_BLUE_DARK = (30, 60, 100)
-_RED_ACCENT = (239, 68, 68)
-_RED_DARK = (100, 30, 30)
-_WHITE = (255, 255, 255)
-_GRAY = (120, 125, 134)
-_LIGHT_GRAY = (185, 187, 190)
-_GOLD = (254, 185, 56)
-_GREEN = (87, 242, 135)
-_SEPARATOR = (54, 57, 63)
+_BG = theme.BACKGROUND
+_CARD_BG = theme.SURFACE
+_HEADER_BG = theme.HEADER
+_ROW_BLUE = (26, 39, 45)
+_ROW_RED = (43, 32, 32)
+_ROW_BLUE_HL = (35, 58, 66)
+_ROW_RED_HL = (65, 44, 37)
+_BLUE_ACCENT = (147, 192, 210)
+_BLUE_DARK = (35, 65, 73)
+_RED_ACCENT = theme.NEGATIVE
+_RED_DARK = (80, 45, 36)
+_WHITE = theme.TEXT
+_GRAY = theme.MUTED
+_LIGHT_GRAY = theme.SECONDARY
+_GOLD = theme.ACCENT
+_GREEN = theme.POSITIVE
+_SEPARATOR = theme.BORDER
 _PILL_BG = (0, 0, 0, 120)
-_MVP_GLOW = (255, 215, 0)
+_MVP_GLOW = theme.ACCENT
 
 # Rank tier colors
 _RANK_COLORS = {
