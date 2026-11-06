@@ -1,5 +1,6 @@
 """Discord slash commands for LeagueSpy (/spy group)."""
 
+import asyncio
 import logging
 import discord
 from discord import app_commands
@@ -8,6 +9,9 @@ from src.analytics import compute_tilt_score
 from src.models import SummonerConfig
 
 logger = logging.getLogger("leaguespy.commands")
+
+MAX_TRACKED_SUMMONERS = 50
+NOT_AUTHORIZED = "No tienes permiso para cambiar los jugadores rastreados."
 
 
 def _matching_choices(values: list[str], current: str) -> list[app_commands.Choice[str]]:
@@ -71,6 +75,9 @@ class AddSummonerModal(discord.ui.Modal, title="Add LeagueSpy Summoner"):
         self.cog = cog
 
     async def on_submit(self, interaction: discord.Interaction):
+        if not self.cog._is_operator(interaction):
+            await interaction.response.send_message(NOT_AUTHORIZED, ephemeral=True)
+            return
         added, message = self.cog._add_summoner_to_tracking(
             slug=str(self.slug.value),
             player_name=str(self.player_name.value),
@@ -86,6 +93,20 @@ class SpyCog(commands.Cog):
 
     def __init__(self, bot):
         self.bot = bot
+
+    def _is_operator(self, interaction: discord.Interaction) -> bool:
+        """True for configured admin users or Manage Server members of the bot's home guild."""
+        user = interaction.user
+        admin_ids = self.bot.config.get("discord", {}).get("admin_user_ids") or []
+        if getattr(user, "id", None) in admin_ids:
+            return True
+        guild = interaction.guild
+        channel = self.bot.get_channel(self.bot.channel_id)
+        home = getattr(channel, "guild", None)
+        if guild is None or home is None or guild.id != home.id:
+            return False
+        perms = getattr(user, "guild_permissions", None)
+        return bool(perms and perms.manage_guild)
 
     def _default_region(self) -> str:
         return self.bot.config.get("scraping", {}).get("region", "euw")
@@ -103,6 +124,8 @@ class SpyCog(commands.Cog):
         existing = self.bot.db.get_summoner_id_by_slug(slug)
         if existing:
             return False, f"**{slug}** ya esta siendo rastreado."
+        if len(self.bot.summoners) >= MAX_TRACKED_SUMMONERS:
+            return False, f"Limite de {MAX_TRACKED_SUMMONERS} jugadores rastreados alcanzado."
 
         db_id = self.bot.db.get_or_create_summoner(player_name, slug, region)
         summoner = SummonerConfig(player_name=player_name, slug=slug, region=region)
@@ -127,7 +150,7 @@ class SpyCog(commands.Cog):
             try:
                 checks.append(("Database", "OK" if db.ping() else "No response"))
             except Exception as exc:
-                checks.append(("Database", f"Error: {exc}"))
+                checks.append(("Database", "Error (ver logs)"))
         else:
             checks.append(("Database", "Unavailable"))
 
@@ -148,6 +171,9 @@ class SpyCog(commands.Cog):
     @spy.command(name="add", description="Add a summoner to tracking")
     @app_commands.describe(slug="Summoner URL slug", player_name="Display name", region="Region (default: config)")
     async def _add_summoner(self, interaction: discord.Interaction, slug: str, player_name: str, region: str | None = None):
+        if not self._is_operator(interaction):
+            await interaction.response.send_message(NOT_AUTHORIZED, ephemeral=True)
+            return
         added, message = self._add_summoner_to_tracking(slug, player_name, region)
         await interaction.response.send_message(message, ephemeral=True)
         if added:
@@ -155,12 +181,18 @@ class SpyCog(commands.Cog):
 
     @spy.command(name="setup", description="Open a guided form to add a tracked summoner")
     async def _setup(self, interaction: discord.Interaction):
+        if not self._is_operator(interaction):
+            await interaction.response.send_message(NOT_AUTHORIZED, ephemeral=True)
+            return
         await interaction.response.send_modal(AddSummonerModal(self))
 
     @spy.command(name="remove", description="Stop tracking a summoner")
     @app_commands.describe(slug="Summoner URL slug to remove")
     @app_commands.autocomplete(slug=summoner_slug_autocomplete)
     async def _remove_summoner(self, interaction: discord.Interaction, slug: str):
+        if not self._is_operator(interaction):
+            await interaction.response.send_message(NOT_AUTHORIZED, ephemeral=True)
+            return
         db_id = self.bot.db.get_summoner_id_by_slug(slug)
         if not db_id:
             await interaction.response.send_message(f"**{slug}** no esta siendo rastreado.", ephemeral=True)
@@ -347,7 +379,7 @@ class SpyCog(commands.Cog):
             )
             return
         from src.trends import render_trends_chart
-        chart = render_trends_chart(all_matches, player)
+        chart = await asyncio.to_thread(render_trends_chart, all_matches, player)
         if chart is None:
             await interaction.followup.send("No se pudo generar el grafico.", ephemeral=True)
             return

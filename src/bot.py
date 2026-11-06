@@ -59,7 +59,8 @@ class LeagueSpyBot(commands.Bot):
         intents = discord.Intents.default()
         if config.get("features", {}).get("message_content_intent", False):
             intents.message_content = True
-        super().__init__(command_prefix="!", intents=intents)
+        super().__init__(command_prefix="!", intents=intents,
+                         allowed_mentions=discord.AllowedMentions.none())
 
         self.config = config
         self.channel_id = config["discord"]["channel_id"]
@@ -150,9 +151,9 @@ class LeagueSpyBot(commands.Bot):
         logger.error("Slash command error: %s", error, exc_info=True)
         try:
             if interaction.response.is_done():
-                await interaction.followup.send(f"Error: {error}", ephemeral=True)
+                await interaction.followup.send("Error interno; revisa los logs del bot.", ephemeral=True)
             else:
-                await interaction.response.send_message(f"Error: {error}", ephemeral=True)
+                await interaction.response.send_message("Error interno; revisa los logs del bot.", ephemeral=True)
         except Exception:
             pass
 

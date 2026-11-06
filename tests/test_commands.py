@@ -11,7 +11,8 @@ def mock_bot():
     bot.summoners = []
     bot.summoner_db_ids = {}
     bot.scraper = MagicMock()
-    bot.config = {"scraping": {"region": "euw"}}
+    bot.config = {"scraping": {"region": "euw"}, "discord": {"admin_user_ids": [1]}}
+    bot.get_channel.return_value = None
     bot.channel_id = 12345
     bot.wait_until_ready = AsyncMock()
     bot.tree = MagicMock()
@@ -61,6 +62,7 @@ async def test_add_summoner_success(cog, mock_bot):
     mock_bot.db.get_or_create_summoner.return_value = 42
 
     interaction = AsyncMock()
+    interaction.user.id = 1
     interaction.response = AsyncMock()
 
     await cog._add_summoner.callback(cog, interaction, slug="new-player-123", player_name="newguy", region="euw")
@@ -84,6 +86,7 @@ def test_add_summoner_helper_trims_values_and_defaults_region(cog, mock_bot):
 @pytest.mark.asyncio
 async def test_setup_command_opens_add_summoner_modal(cog):
     interaction = AsyncMock()
+    interaction.user.id = 1
     interaction.response = AsyncMock()
 
     await cog._setup.callback(cog, interaction)
@@ -102,6 +105,7 @@ async def test_add_summoner_modal_submits_to_shared_tracking_helper(cog, mock_bo
     modal.slug._value = "modal-123"
     modal.region._value = "na"
     interaction = AsyncMock()
+    interaction.user.id = 1
     interaction.response = AsyncMock()
 
     await modal.on_submit(interaction)
@@ -132,6 +136,7 @@ async def test_remove_summoner_success(cog, mock_bot):
     mock_bot.db.get_summoner_id_by_slug.return_value = 42
 
     interaction = AsyncMock()
+    interaction.user.id = 1
     interaction.response = AsyncMock()
 
     await cog._remove_summoner.callback(cog, interaction, slug="jasper-1971")
@@ -254,3 +259,52 @@ async def test_help_command_mentions_health(cog):
     assert any(field.name == "/spy health" for field in embed.fields)
     assert any(field.name == "/spy roster" for field in embed.fields)
     assert any(field.name == "/spy setup" for field in embed.fields)
+
+
+def _stranger(guild=None):
+    interaction = AsyncMock()
+    interaction.response = AsyncMock()
+    interaction.user.id = 999
+    interaction.guild = guild
+    return interaction
+
+
+@pytest.mark.asyncio
+async def test_unauthorized_user_cannot_add_remove_or_setup(cog, mock_bot):
+    mock_bot.db.get_summoner_id_by_slug.return_value = 42
+    for call in (
+        lambda i: cog._add_summoner.callback(cog, i, slug="x-1", player_name="x", region="euw"),
+        lambda i: cog._remove_summoner.callback(cog, i, slug="x-1"),
+        lambda i: cog._setup.callback(cog, i),
+    ):
+        interaction = _stranger()
+        await call(interaction)
+        interaction.response.send_message.assert_called_once()
+    mock_bot.db.get_or_create_summoner.assert_not_called()
+    mock_bot.db.deactivate_summoner.assert_not_called()
+    mock_bot.db.get_summoner_id_by_slug.assert_not_called()
+
+
+def test_manage_guild_member_of_home_guild_is_operator(cog, mock_bot):
+    home = MagicMock()
+    home.id = 7
+    mock_bot.get_channel.return_value = MagicMock(guild=home)
+    member = _stranger(guild=home)
+    member.user.guild_permissions.manage_guild = True
+    assert cog._is_operator(member)
+    member.user.guild_permissions.manage_guild = False
+    assert not cog._is_operator(member)
+    other = MagicMock()
+    other.id = 8
+    outsider = _stranger(guild=other)
+    outsider.user.guild_permissions.manage_guild = True
+    assert not cog._is_operator(outsider)
+
+
+def test_add_summoner_respects_tracking_cap(cog, mock_bot):
+    from src.cogs.commands import MAX_TRACKED_SUMMONERS
+    mock_bot.db.get_summoner_id_by_slug.return_value = None
+    mock_bot.summoners = [SummonerConfig(player_name=f"p{i}", slug=f"p-{i}", region="euw") for i in range(MAX_TRACKED_SUMMONERS)]
+    added, _ = cog._add_summoner_to_tracking("new-1", "new", "euw")
+    assert not added
+    mock_bot.db.get_or_create_summoner.assert_not_called()
