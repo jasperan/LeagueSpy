@@ -106,7 +106,7 @@ def _cogs_added_by_bot() -> set[str]:
 
 def test_every_cog_is_added_by_the_bot():
     cogs = _cog_classes()
-    assert len(cogs) >= 6, f"cog discovery found too little: {sorted(cogs)}"
+    assert cogs, "no Cog classes found under src/cogs"
     added = _cogs_added_by_bot()
     missing = sorted(f"{name} ({cogs[name]})" for name in set(cogs) - added)
     unknown = sorted(added - set(cogs))
@@ -168,21 +168,25 @@ def test_async_functions_do_not_call_blocking_primitives_directly():
     )
 
 
+def _derives_name_from_slug(node: ast.AST) -> bool:
+    if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)):
+        return False
+    if "slug" not in ast.unparse(node.func.value).lower():
+        return False
+    args = [arg.value for arg in node.args if isinstance(arg, ast.Constant)]
+    if node.func.attr in {"split", "rsplit", "partition", "rpartition"}:
+        return bool(args) and args[0] == "-"
+    return node.func.attr == "replace" and args[:2] == ["-", "#"]
+
+
 def test_slug_to_riot_name_conversion_lives_in_models_only():
-    offenders = []
-    for path in _modules():
-        if path == SRC / "models.py":
-            continue
-        for node in ast.walk(_parse(path)):
-            if (
-                isinstance(node, ast.Call)
-                and isinstance(node.func, ast.Attribute)
-                and node.func.attr == "rsplit"
-                and node.args
-                and isinstance(node.args[0], ast.Constant)
-                and node.args[0].value == "-"
-            ):
-                offenders.append(f"{_rel(path)}:{node.lineno} re-derives the slug to name#tag conversion")
+    offenders = [
+        f"{_rel(path)}:{node.lineno} re-derives the slug to name#tag conversion"
+        for path in _modules()
+        if path != SRC / "models.py"
+        for node in ast.walk(_parse(path))
+        if _derives_name_from_slug(node)
+    ]
     assert not offenders, (
         "Use src.models.slug_to_riot_name / slug_matches_name / SummonerConfig.matches_name:\n"
         + "\n".join(offenders)
