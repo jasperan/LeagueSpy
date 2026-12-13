@@ -90,9 +90,27 @@ echo "Installing Python dependencies..."
 # Equivalent baseline command: python -m pip install -r requirements.txt
 "${PYTHON_CMD[@]}" -m pip install -r requirements.txt
 
-echo "Installing Playwright Chromium browser..."
-# Equivalent baseline command: python -m playwright install chromium
-"${PYTHON_CMD[@]}" -m playwright install chromium
+echo "Checking for Google Chrome stable (required by the scraper)..."
+CHROME_BIN="${CHROME_BIN:-/opt/google/chrome/chrome}"
+if [[ -x "$CHROME_BIN" ]] || command -v google-chrome >/dev/null 2>&1; then
+    echo "Google Chrome found: $("${CHROME_BIN}" --version 2>/dev/null || google-chrome --version)"
+else
+    cat >&2 <<'EOF'
+ERROR: Google Chrome stable is required.
+
+LeagueSpy drives the system Chrome (Playwright channel="chrome") instead of
+Playwright's bundled Chromium, so Chrome receives upstream security updates.
+Install it, then re-run this script:
+
+  wget -q -O - https://dl.google.com/linux/linux_signing_key.pub \
+    | sudo gpg --dearmor -o /usr/share/keyrings/google-chrome.gpg
+  echo "deb [arch=amd64 signed-by=/usr/share/keyrings/google-chrome.gpg] http://dl.google.com/linux/chrome/deb/ stable main" \
+    | sudo tee /etc/apt/sources.list.d/google-chrome.list
+  sudo apt-get update
+  sudo apt-get install -y google-chrome-stable
+EOF
+    exit 1
+fi
 
 echo "Running offline preflight..."
 "${PYTHON_CMD[@]}" -m src.cli doctor --config config.example.yaml --offline

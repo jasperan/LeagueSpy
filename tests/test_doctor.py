@@ -25,13 +25,16 @@ def _write_config(path: Path) -> Path:
 @patch("playwright.sync_api.sync_playwright")
 def test_check_playwright_ready_reports_success(mock_sync_playwright):
     browser = MagicMock()
-    chromium = SimpleNamespace(launch=MagicMock(return_value=browser), executable_path="/tmp/chromium")
+    browser.version = "157.0.8103.38"
+    chromium = SimpleNamespace(launch=MagicMock(return_value=browser))
     mock_sync_playwright.return_value.__enter__.return_value = SimpleNamespace(chromium=chromium)
 
     result = check_playwright_ready()
 
     assert result.status == "ok"
-    assert "Chromium launches successfully" in result.detail
+    assert "Chrome 157.0.8103.38 launches successfully" in result.detail
+    assert "sandbox enabled" in result.detail
+    chromium.launch.assert_called_once_with(channel="chrome", chromium_sandbox=True, headless=True)
     browser.close.assert_called_once()
 
 

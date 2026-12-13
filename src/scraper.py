@@ -52,6 +52,8 @@ class LeagueOfGraphsScraper:
         """Launch a shared stealth browser context."""
         self._pw = await async_playwright().start()
         self._browser = await self._pw.chromium.launch(
+            channel="chrome",
+            chromium_sandbox=True,
             headless=True,
             args=["--disable-blink-features=AutomationControlled"],
         )
