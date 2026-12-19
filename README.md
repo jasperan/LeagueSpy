@@ -128,6 +128,12 @@ Green sidebar for wins. Red for losses. Each embed shows the champion icon and l
 
 - Python 3.12+
 - [uv](https://docs.astral.sh/uv/) (recommended), or Conda / virtualenv
+- Google Chrome stable (`google-chrome-stable`), which the scraper drives through Playwright `channel="chrome"` with the sandbox enabled, so it tracks upstream Chrome security fixes instead of a stale bundled Chromium:
+  ```bash
+  wget -q -O - https://dl.google.com/linux/linux_signing_key.pub | sudo gpg --dearmor -o /usr/share/keyrings/google-chrome.gpg
+  echo "deb [arch=amd64 signed-by=/usr/share/keyrings/google-chrome.gpg] http://dl.google.com/linux/chrome/deb/ stable main" | sudo tee /etc/apt/sources.list.d/google-chrome.list
+  sudo apt-get update && sudo apt-get install -y google-chrome-stable
+  ```
 - [vLLM](https://docs.vllm.ai/) serving Qwen3.5:9B (for the roast engine; optional, bot works without it)
 - Oracle Database (Free tier works fine)
 - Discord bot token ([create one here](https://discord.com/developers/applications))
@@ -142,8 +148,9 @@ The repo ships a `pyproject.toml`, `uv.lock`, and `.python-version`, so [uv](htt
 git clone https://github.com/jasperan/LeagueSpy.git
 cd LeagueSpy
 uv sync
-uv run playwright install chromium
 ```
+
+No `playwright install` step is needed: the scraper launches your installed Google Chrome. `uv run python -m src.cli doctor --config config.example.yaml --offline` verifies the Chrome launch.
 
 With uv, prefix the run/test commands below with `uv run` (e.g. `uv run python -m src.bot --config config.yaml`).
 
@@ -155,8 +162,9 @@ cd LeagueSpy
 conda create -n leaguespy python=3.12 -y
 conda activate leaguespy
 pip install -r requirements.txt
-playwright install chromium
 ```
+
+Google Chrome stable must be installed system-wide (see Prerequisites); no `playwright install` is required.
 
 </details>
 
@@ -169,8 +177,9 @@ python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
 pip install -r requirements.txt
-python -m playwright install chromium
 ```
+
+Google Chrome stable must be installed system-wide (see Prerequisites); no `playwright install` is required.
 
 </details>
 

@@ -177,3 +177,29 @@ players:
 
     with pytest.raises(ConfigError):
         load_config(config_path)
+
+
+def test_env_placeholders_support_defaults_and_inline_use(tmp_path, monkeypatch):
+    config_path = tmp_path / "config.yaml"
+    config_path.write_text(
+        "\n".join(
+            [
+                "set_with_default: ${LS_TEST_SET:-fallback}",
+                "unset_with_default: ${LS_TEST_UNSET:-fallback}",
+                "empty_default: ${LS_TEST_UNSET:-}",
+                "unset_without_default: ${LS_TEST_UNSET}",
+                'inline: "x-${LS_TEST_SET}-y"',
+            ]
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("LS_TEST_SET", "from-env")
+    monkeypatch.delenv("LS_TEST_UNSET", raising=False)
+
+    assert read_config(config_path) == {
+        "set_with_default": "from-env",
+        "unset_with_default": "fallback",
+        "empty_default": "",
+        "unset_without_default": "${LS_TEST_UNSET}",
+        "inline": "x-from-env-y",
+    }

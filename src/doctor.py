@@ -66,13 +66,27 @@ def check_playwright_ready() -> CheckResult:
 
     try:
         with sync_playwright() as playwright:
-            executable_path = Path(playwright.chromium.executable_path)
-            browser = playwright.chromium.launch(headless=True)
-            browser.close()
+            browser = playwright.chromium.launch(
+                channel="chrome",
+                chromium_sandbox=True,
+                headless=True,
+            )
+            try:
+                version = browser.version
+            finally:
+                browser.close()
     except Exception as exc:
-        return CheckResult("playwright", "fail", f"Chromium launch failed: {exc}")
+        return CheckResult(
+            "playwright",
+            "fail",
+            f"Google Chrome launch failed (channel='chrome', sandbox enabled): {exc}",
+        )
 
-    return CheckResult("playwright", "ok", f"Chromium launches successfully ({executable_path})")
+    return CheckResult(
+        "playwright",
+        "ok",
+        f"Google Chrome {version} launches successfully (channel='chrome', sandbox enabled)",
+    )
 
 
 def check_oracle_connection(config: dict) -> CheckResult:
