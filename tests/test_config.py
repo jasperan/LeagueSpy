@@ -61,6 +61,41 @@ def test_validate_config_runtime_mode_rejects_placeholders():
     assert "discord.channel_id" in error_keys
 
 
+def test_muse_glimmer_model_enables_preset_defaults():
+    config = _config_template()
+    config["llm"] = {"model": "muse-glimmer"}
+
+    report = validate_config(config, mode="doctor")
+
+    assert report.ok
+    assert report.normalized["llm"] == {
+        "model": "muse-glimmer",
+        "base_url": "http://127.0.0.1:8020/v1",
+        "max_tokens": 4096,
+        "max_tokens_ask": 4096,
+    }
+
+
+def test_muse_glimmer_respects_url_and_budget_overrides():
+    config = _config_template()
+    config["llm"] = {
+        "model": "muse-glimmer",
+        "base_url": "http://localhost:8021/v1",
+        "max_tokens": 8192,
+    }
+
+    report = validate_config(config, mode="doctor")
+    assert report.ok
+    assert report.normalized["llm"]["base_url"] == "http://localhost:8021/v1"
+    assert report.normalized["llm"]["max_tokens"] == 8192
+    assert report.normalized["llm"]["max_tokens_ask"] == 8192
+
+    config["llm"]["max_tokens_ask"] = 4096
+    report = validate_config(config, mode="doctor")
+    assert report.ok
+    assert report.normalized["llm"]["max_tokens_ask"] == 4096
+
+
 def test_validate_config_detects_duplicate_slugs():
     config = _config_template()
     config["players"][0]["summoners"].append({"slug": "jasper-1971", "region": "euw"})

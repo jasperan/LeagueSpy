@@ -152,7 +152,7 @@ def run_doctor(config_path: str | Path, *, offline: bool = False) -> DoctorRepor
         checks.append(CheckResult("vllm", "skip", "offline mode"))
     else:
         checks.append(check_oracle_connection(config))
-        checks.append(check_llm_endpoint(config))
+        checks.append(check_llm_endpoint(config_report.normalized))
 
     config_report.summary = summarize_config(config)
     return DoctorReport(checks=checks, config=config, config_report=config_report)
