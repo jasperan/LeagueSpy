@@ -1,4 +1,4 @@
-"""Async client for OpenAI-compatible chat completions (vLLM / Ollama)."""
+"""Async client for OpenAI-compatible chat completions."""
 
 import logging
 import re
@@ -6,6 +6,8 @@ import re
 import httpx
 
 logger = logging.getLogger("leaguespy.llm")
+
+MUSE_GLIMMER_MODEL = "muse-glimmer"
 
 _THINK_TAG_RE = re.compile(r"<think>.*?</think>\s*", re.DOTALL | re.IGNORECASE)
 _STRONG_REASONING_RE = re.compile(
@@ -104,11 +106,14 @@ class VLLMClient:
                 {"role": "user", "content": user_prompt},
             ],
             "max_tokens": self.max_tokens,
-            "temperature": 0.9,
-            "think": False,
         }
+        muse_glimmer = self.model == MUSE_GLIMMER_MODEL
+        if muse_glimmer:
+            payload["reasoning_effort"] = "low"
+        else:
+            payload.update(temperature=0.9, think=False)
         try:
-            async with httpx.AsyncClient(timeout=60) as client:
+            async with httpx.AsyncClient(timeout=600 if muse_glimmer else 60) as client:
                 resp = await client.post(
                     f"{self.base_url}/chat/completions",
                     json=payload,
@@ -121,6 +126,19 @@ class VLLMClient:
                     return None
 
                 msg = choices[0]["message"]
+                if muse_glimmer:
+                    content = (msg.get("content") or "").strip()
+                    if not content:
+                        if choices[0].get("finish_reason") == "length":
+                            logger.warning(
+                                "Muse-Glimmer hit the %s-token limit before answering; "
+                                "increase llm.max_tokens or llm.max_tokens_ask",
+                                self.max_tokens,
+                            )
+                        else:
+                            logger.warning("Muse-Glimmer returned no final answer")
+                    return content or None
+
                 content = _strip_thinking(msg.get("content") or "")
                 if content:
                     return content

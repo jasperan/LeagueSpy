@@ -247,6 +247,15 @@ players:
 
 Enable Developer Mode in Discord settings to copy channel IDs. Set any `features` flag to `false` to disable that module.
 
+**Optional: Muse-Glimmer for Ask, Analyst, and Roast.** Replace the entire `llm` block with:
+
+```yaml
+llm:
+  model: "muse-glimmer"
+```
+
+[Muse-Glimmer](https://huggingface.co/oracomputing/Muse-Glimmer-1.5-30B-Ora-1.9bpw-OR) is text-only and needs its own ExLlamaV3 server through TabbyAPI (about 8.7 GB of free GPU memory). Add `--served-model-name muse-glimmer --port 8020 --disable-auth true --max-seq-len 32768` to the model page's TabbyAPI start command, and keep it on `127.0.0.1`, because it has no login. The preset connects to `http://127.0.0.1:8020/v1` without an API key. To use a different address, add `llm.base_url` (it also supports environment placeholders). The preset allows 600 seconds and 4,096 tokens, including reasoning. If the model runs out of tokens before answering, the log points to the budget settings: `llm.max_tokens` for all three features, or `llm.max_tokens_ask` for Ask only.
+
 **5. Validate config + run the preflight doctor**
 
 ```bash

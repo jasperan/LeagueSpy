@@ -9,6 +9,7 @@ from typing import Any
 
 import yaml
 
+from src.llm import MUSE_GLIMMER_MODEL
 from src.models import SummonerConfig
 
 PLACEHOLDER_DISCORD_TOKENS = {
@@ -244,8 +245,15 @@ def validate_config(config: dict[str, Any], *, mode: str = "runtime") -> Validat
         )
 
     if llm_cfg:
-        llm_base_url = _require_string(llm_cfg, "base_url", "llm.base_url", report)
         llm_model = _require_string(llm_cfg, "model", "llm.model", report)
+        if llm_model == MUSE_GLIMMER_MODEL:
+            llm_cfg.setdefault("base_url", "http://127.0.0.1:8020/v1")
+            llm_cfg.setdefault("max_tokens", 4096)
+            llm_cfg.setdefault("max_tokens_ask", llm_cfg["max_tokens"])
+            max_tokens_ask = _optional_int(llm_cfg, "max_tokens_ask", "llm.max_tokens_ask", report)
+            if max_tokens_ask is not None and max_tokens_ask <= 0:
+                report.add_error("llm.max_tokens_ask", "must be greater than 0")
+        llm_base_url = _require_string(llm_cfg, "base_url", "llm.base_url", report)
         _check_unresolved_env_ref(llm_base_url, "llm.base_url", report, runtime=runtime)
         _check_unresolved_env_ref(llm_model, "llm.model", report, runtime=runtime)
         max_tokens = _optional_int(llm_cfg, "max_tokens", "llm.max_tokens", report)

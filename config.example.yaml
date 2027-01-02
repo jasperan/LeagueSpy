@@ -16,6 +16,9 @@ llm:
   base_url: "http://localhost:8000/v1"  # vLLM OpenAI-compatible endpoint
   model: "qwen3.5:9b"
   max_tokens: 200
+# To opt into Muse-Glimmer (TabbyAPI), replace the entire llm block with:
+# llm:
+#   model: "muse-glimmer"
 
 features:
   roast: true

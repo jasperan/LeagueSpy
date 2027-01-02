@@ -1,3 +1,6 @@
+import json
+
+import httpx
 import pytest
 from unittest.mock import AsyncMock, patch, MagicMock
 
@@ -137,3 +140,44 @@ async def test_generate_returns_none_on_empty_choices(client):
         result = await client.generate("system", "user")
 
     assert result is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "content, finish_reason, max_tokens",
+    [("Reasoning: a valid answer", "stop", 4096), (None, "length", 1)],
+)
+async def test_muse_glimmer_uses_only_final_content(content, finish_reason, max_tokens, caplog):
+    base_url = "http://127.0.0.1:11434/v1"
+    client = VLLMClient(base_url, "muse-glimmer", max_tokens)
+    calls = []
+
+    def handle(request):
+        calls.append(request)
+        return httpx.Response(200, json={
+            "choices": [{
+                "finish_reason": finish_reason,
+                "message": {"content": content, "reasoning_content": "Not a final answer"},
+            }],
+        })
+
+    transport = httpx.MockTransport(handle)
+    http_client = httpx.AsyncClient(transport=transport)
+    with patch("src.llm.httpx.AsyncClient", return_value=http_client) as create_client:
+        assert await client.generate("system", "user") == content
+
+    create_client.assert_called_once_with(timeout=600)
+    assert len(calls) == 1
+    assert str(calls[0].url) == f"{base_url}/chat/completions"
+    assert "authorization" not in calls[0].headers
+    assert json.loads(calls[0].content) == {
+        "model": "muse-glimmer",
+        "messages": [
+            {"role": "system", "content": "system"},
+            {"role": "user", "content": "user"},
+        ],
+        "max_tokens": max_tokens,
+        "reasoning_effort": "low",
+    }
+    if content is None:
+        assert "hit the 1-token limit before answering" in caplog.text
